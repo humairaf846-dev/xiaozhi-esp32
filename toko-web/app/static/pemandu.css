@@ -1,0 +1,49 @@
+/* The guide robot: front page (.pandu) and the small helper in the shop (.bantu). */
+.robot-pemandu { display: block; width: 100%; height: auto; }
+.rp-mata { transform-box: fill-box; transform-origin: center; animation: rp-kedip 4.5s infinite; }
+.rp-bicara { display: none; transform-box: fill-box; transform-origin: center; animation: rp-bicara .32s ease-in-out infinite alternate; }
+.robot-bicara .rp-bicara { display: inline; } .robot-bicara .rp-diam { display: none; }
+@keyframes rp-kedip { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes rp-bicara { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+
+.pandu { min-height: 100vh; min-height: 100dvh; max-width: 620px; margin: 0 auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.pandu-atas, .pandu-bawah { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pandu-atas { min-height: 44px; font-family: var(--font-judul); color: var(--teal-900); font-size: 1.1rem; }
+.pandu-suara { font: 600 .9rem "Inter", system-ui, sans-serif; color: var(--teal-900); background: #fff; border: 1.5px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+.pandu-robot { width: clamp(150px, 26vh, 230px); margin: auto auto 0; }
+.pandu-kotak { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); padding: 22px; position: relative; margin-bottom: auto; }
+.pandu-kotak::before { content: ""; position: absolute; top: -10px; left: 50%; width: 18px; height: 18px; background: #fff; border: solid var(--line); border-width: 1.5px 0 0 1.5px; transform: translateX(-50%) rotate(45deg); }
+.pandu-kotak h1, .pandu-kotak h2 { font-size: 1.6rem; margin: 0 0 10px; color: var(--teal-900); text-align: center; }
+.pandu-kotak h1 { font-size: 2rem; } .pandu-kotak h1 span { color: var(--orange-dark); }
+.pandu-kotak p { margin: 0; font-size: 1.08rem; text-align: center; } .pandu-kotak p.pandu-kecil { margin-top: 10px; font-size: .92rem; color: var(--muted); }
+.langkah + .langkah { margin-top: 26px; } .pandu-aktif .langkah + .langkah { margin-top: 0; }
+.pandu-produk { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.pandu-produk a { color: var(--text); text-decoration: none; }
+.pandu-produk img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.pandu-produk span { display: block; margin-top: 6px; } .pandu-produk b { display: block; font-size: 1.05rem; }
+.pandu-cara { margin: 0; padding-left: 26px; font-size: 1.08rem; } .pandu-cara li { padding: 5px 0 5px 4px; } .pandu-cara li::marker { font-weight: 700; color: var(--orange-dark); }
+.pandu-isi { list-style: none; margin: 0; padding: 0; font-size: 1.04rem; } .pandu-isi li { display: flex; gap: 12px; padding: 6px 0; }
+.pandu-isi .ikon { flex: none; width: 24px; height: 24px; color: var(--teal-700); }
+.pandu-aksi { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.pandu .btn:not(.outline) { background: var(--teal-900); }
+.pandu-bawah { min-height: 44px; color: var(--muted); font-size: .92rem; } .pandu-bawah a, .pandu-bawah .link { color: var(--teal-700); padding: 12px 0; }
+.pandu [hidden] { display: none; }
+
+.bantu { position: fixed; left: 16px; bottom: 14px; z-index: 30; display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
+.bantu[hidden], .bantu [hidden] { display: none; }
+.bantu > * { pointer-events: auto; }
+.bantu-robot { width: 68px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(26, 39, 64, .3)); }
+.bantu-balon { position: relative; width: min(290px, calc(100vw - 110px)); margin-bottom: 58px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 40px 12px 14px; box-shadow: var(--shadow); }
+.bantu-balon p { margin: 0 0 6px; font-size: .95rem; } .bantu-balon a { font-weight: 700; }
+.bantu-tutup { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; background: none; font-size: 1.3rem; color: var(--muted); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .rp-mata, .rp-bicara { animation: none; } }
+/* The robot's bubble already says the item is in the cart. */
+body:has(.bantu-balon:not([hidden])) .toast { display: none; }
+.tanya-kamu { margin: 0 0 10px !important; padding: 8px 12px; background: var(--teal-100); border-radius: 10px; font-weight: 600; }
+.pandu-kotak .tanya-jawab { font-size: 1.15rem; }
+.tanya-mik { min-height: 52px; } .tanya-mik.mendengar { background: var(--red) !important; animation: rp-dengar 1s ease-in-out infinite alternate; }
+@keyframes rp-dengar { to { opacity: .75; } }
+.tanya-form { display: flex; gap: 8px; margin-top: 10px; } .tanya-form input { min-width: 0; }
+.bantu-balon .tanya { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.bantu-balon .tanya-mik { min-height: 44px; margin-top: 4px; } .bantu-balon .tanya-form .btn { padding: 8px 12px; }
+.bantu-balon .tanya-mik[hidden], .bantu-balon .tanya-kamu[hidden] { display: none; }

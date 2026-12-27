@@ -20,6 +20,7 @@ from . import config, notif, services
 from .config import BASE_DIR
 from .db import SessionLocal, init_db
 from .ikon import JERUK, SENYUM, ikon
+from .jawab import jawab
 from .models import Faq, KodePromo, Pembayaran, Percakapan, PesanChat, Pesanan, Produk
 from .seed import isi_contoh_jika_kosong
 
@@ -92,7 +93,7 @@ async def keamanan(request: Request, call_next):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    resp.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    resp.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=()"
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
@@ -139,8 +140,17 @@ def render(request: Request, name: str, **ctx):
 
 @app.get("/", response_class=HTMLResponse)
 def selamat_datang(request: Request, db: Session = Depends(get_db)):
-    """Page 1: the welcome greeting."""
-    return render(request, "welcome.html", jumlah_selesai=services.jumlah_pesanan_selesai(db))
+    """Page 1: the guide robot introduces the shop, the products and how to order."""
+    per_jenis: dict[str, list[Produk]] = {}
+    for p in services.daftar_produk(db):
+        per_jenis.setdefault(p.jenis, []).append(p)
+    produk = []
+    for jenis, daftar in per_jenis.items():
+        tersedia = [p for p in daftar if p.stok > 0]
+        contoh = (tersedia or daftar)[0]
+        produk.append({"jenis": jenis, "foto": config.foto_produk(contoh.nama), "habis": not tersedia,
+                       "termurah": min(p.harga for p in tersedia or daftar)})
+    return render(request, "welcome.html", produk=produk, jumlah_selesai=services.jumlah_pesanan_selesai(db))
 
 
 @app.get("/pilih", response_class=HTMLResponse)
@@ -384,6 +394,19 @@ def laporan_robot(request: Request, lap: LaporanRobot, db: Session = Depends(get
         raise HTTPException(403, "Token robot salah")
     services.robot_lapor(db, lap.status, lap.dengar, lap.jawab)
     return {"ok": True}
+
+
+class Pertanyaan(BaseModel):
+    teks: str = Field(min_length=1, max_length=300)
+    konteks: dict = Field(default_factory=dict)
+
+
+@app.post("/api/tanya")
+def tanya_robot(request: Request, tanya: Pertanyaan, db: Session = Depends(get_db)):
+    """A visitor talking (or typing) to the guide robot on the website."""
+    if services.laju_terlampaui(f"tanya:{_ip(request)}", 30, timedelta(minutes=1)):
+        raise HTTPException(429, "Terlalu banyak pertanyaan, coba lagi sebentar lagi")
+    return jawab(db, tanya.teks, tanya.konteks)
 
 
 @app.post("/chat/kirim")

@@ -25,7 +25,9 @@ Web ini (mcp_bridge.py ─► mcp_server.py) ◄──────────�
 | `app/services.py` | Logika toko: cari produk, buat pesanan, stok, laporan (dipakai web & robot) |
 | `app/models.py` | Tabel database: `produk`, `pesanan`, `item_pesanan`, `faq`, `aktivitas` |
 | `app/seed.py` | 6 produk jeruk + 24 tanya jawab dari dataset toko (diisi otomatis saat database kosong) |
-| `mcp_server.py` | Alat untuk robot: `cari_produk`, `info_toko`, `buat_pesanan`, `laporan_penjualan` (semua dicatat ke tabel aktivitas) |
+| `app/jawab.py` | Jawaban robot Silimau di web, diambil dari produk dan FAQ di database |
+| `PERAN-ROBOT.txt` | Teks peran robot untuk ditempel ke Xiaozhi Console |
+| `mcp_server.py` | Alat untuk robot: `kenalkan_toko`, `cari_produk`, `info_toko`, `buat_pesanan`, `laporan_penjualan` (semua dicatat ke tabel aktivitas) |
 | `mcp_bridge.py` | Penghubung alat-alat di atas ke MCP endpoint xiaozhi |
 
 ## Menjalankan di komputer sendiri
@@ -48,15 +50,7 @@ Buka http://localhost:8000 (toko) dan http://localhost:8000/admin (admin).
 3. Tempel ke `.env`: `MCP_ENDPOINT=wss://...`
 4. Jalankan ulang web. Di log akan muncul `Tersambung ke robot`. Dashboard admin juga
    menampilkan status sambungan.
-5. Agar robot tahu perannya, isi **role / prompt** agen, misalnya:
-
-   > Kamu adalah robot kucing biru penjaga toko Yufasya Family yang menjual jeruk manis dan
-   > jeruk peras. Layani pelanggan dengan ramah dalam bahasa Indonesia, singkat, sapa dengan "Hallo kakak-kakak dan abang-abang semua", dan panggil pelanggan "kakak-kakak atau abang-abang", jangan "kak" atau "abang" saja.
-   > Untuk harga dan stok selalu pakai alat cari_produk. Untuk pertanyaan lain tentang toko (pengiriman,
-   > ongkir, COD, pembayaran, kesegaran, penyimpanan, komplain, jam buka, alamat, diskon, oleh-oleh)
-   > selalu pakai alat info_toko dan jangan mengarang jawaban. Untuk memesan, tanyakan nama, nomor
-   > WhatsApp, jenis + ukuran + jumlah kg, dan diantar (alamat) atau ambil di toko, lalu pakai buat_pesanan.
-   > Laporan penjualan hanya untuk pemilik toko dan butuh PIN.
+5. Agar robot tahu perannya, salin seluruh isi `PERAN-ROBOT.txt` ke **role / prompt** agen.
 
 Contoh percakapan:
 - "Harga jeruk manis berapa?" → `cari_produk`.

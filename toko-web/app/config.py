@@ -14,6 +14,10 @@ if DATABASE_URL.startswith("postgres://"):
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
 NAMA_TOKO = os.getenv("NAMA_TOKO", "Yufasya Family")
+# Name of the guide robot that greets visitors on the front page.
+NAMA_ROBOT = os.getenv("NAMA_ROBOT", "Silimau")
+# Public address of this site once it is online, e.g. silimau.com. While empty the robot does not mention one.
+ALAMAT_WEB = os.getenv("ALAMAT_WEB", "")
 WHATSAPP = os.getenv("WHATSAPP", "089527905336")
 ALAMAT_TOKO = os.getenv("ALAMAT_TOKO", "Pasar Pariaman, depan stasiun kereta api")
 JAM_BUKA = os.getenv("JAM_BUKA", "Setiap hari mulai jam 07.00")

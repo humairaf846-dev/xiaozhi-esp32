@@ -20,11 +20,12 @@ logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 mcp = MCPServer(
     name="toko-jeruk",
     instructions=(
-        f"Alat untuk melayani pelanggan {config.NAMA_TOKO} (jual jeruk manis dan jeruk peras). "
+        f"Kamu {config.NAMA_ROBOT}, robot pemandu belanja. Alat untuk melayani pelanggan {config.NAMA_TOKO} (jual jeruk manis dan jeruk peras). "
+        "Saat pelanggan menyapa, bertanya kamu siapa, atau bertanya isi web, pakai kenalkan_toko. "
         "Untuk harga dan stok pakai cari_produk, untuk pertanyaan lain tentang toko pakai info_toko, "
         "untuk memesan pakai buat_pesanan. Kalau pelanggan menyebutkan sendiri nomor WhatsApp-nya (misalnya "
         "bilang pernah pesan sebelumnya), pakai cek_pelanggan untuk tahu apakah ini pelanggan lama. "
-        "Jawab dengan ramah dan singkat. Sapa pelanggan dengan 'Hallo kakak-kakak dan abang-abang semua'. Panggil pelanggan 'kakak-kakak atau abang-abang', jangan 'kak' atau 'abang' saja."
+        "Langsung jawab hal yang ditanya saja, ramah dan singkat, 1 sampai 2 kalimat. Sapa pelanggan dengan 'Hallo kakak-kakak dan abang-abang semua'. Panggil pelanggan 'kakak-kakak atau abang-abang', jangan 'kak' atau 'abang' saja."
     ),
 )
 
@@ -37,6 +38,28 @@ class JerukDipesan(BaseModel):
 def _baris(p) -> str:
     stok = f"stok {p.stok} kg" if p.stok > 0 else "stok habis"
     return f"- {p.nama}: {services.rupiah(p.harga)} per kg, {stok}"
+
+
+@mcp.tool()
+def kenalkan_toko() -> str:
+    """Perkenalan robot, toko, isi web, produk yang dijual, dan cara memesan. Pakai saat pelanggan menyapa,
+    bertanya 'kamu siapa', 'ini web apa', 'jual apa', atau 'cara belanjanya bagaimana'."""
+    with SessionLocal() as db:
+        per_jenis: dict[str, list[int]] = {}
+        for p in services.daftar_produk(db):
+            if p.stok > 0:
+                per_jenis.setdefault(p.jenis, []).append(p.harga)
+        produk = "; ".join(f"{j} mulai {services.rupiah(min(h))} per kg" for j, h in per_jenis.items())
+        web = f" di {config.ALAMAT_WEB}" if config.ALAMAT_WEB else ""
+        services.catat(db, "robot", "tanya_info", "Robot memperkenalkan toko dan web")
+        return (f"Nama robot: {config.NAMA_ROBOT}, penjaga toko jeruk {config.NAMA_TOKO}.\n"
+                f"Produk tersedia: {produk or 'semua jeruk sedang habis'}. "
+                f"Beli {config.DISKON_MIN_KG} kg ke atas diskon {config.DISKON_PERSEN}%.\n"
+                f"Isi web{web}: daftar jeruk dan harga, keranjang belanja, pembayaran, lokasi toko, tanya jawab, "
+                "chat dengan admin, dan Pesanan Saya untuk mengecek pesanan.\n"
+                "Cara pesan lewat web: pilih jeruk dan jumlah kg, tekan Keranjang, isi nama dan nomor WhatsApp, "
+                "pilih diantar atau ambil di toko, lalu Kirim Pesanan.\n"
+                "Bisa juga pesan langsung lewat robot ini. Sampaikan singkat, lalu tawarkan bantuan memesan.")
 
 
 @mcp.tool()

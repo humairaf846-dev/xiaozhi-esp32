@@ -73,6 +73,21 @@
     </form>
   </section>
   <script src="{{ toko.aset('chat.js') }}"></script>
+  {% if request.url.path in ("/toko", "/keranjang") %}
+  <link rel="stylesheet" href="{{ toko.aset('pemandu.css') }}">
+  <aside id="bantu" class="bantu" aria-label="Panduan {{ toko.NAMA_ROBOT }}" hidden>
+    <button type="button" id="bantu-robot" class="bantu-robot" aria-controls="bantu-balon" aria-label="Tanya {{ toko.NAMA_ROBOT }}">{% include "_robot.html" %}</button>
+    <div id="bantu-balon" class="bantu-balon">
+      <button type="button" id="bantu-tutup" class="bantu-tutup" aria-label="Tutup panduan">×</button>
+      <p id="bantu-teks" aria-live="polite"></p>
+      <a id="bantu-tujuan" href="/toko#produk"></a>
+      {% include "_tanya.html" %}
+    </div>
+  </aside>
+  <script src="{{ toko.aset('suara.js') }}"></script>
+  <script src="{{ toko.aset('tanya.js') }}"></script>
+  <script src="{{ toko.aset('bantu.js') }}"></script>
+  {% endif %}
   {% endif %}
 </body>
 </html>
