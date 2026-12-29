@@ -1,4 +1,19 @@
-{# Accessibility choices are applied before the page draws, so it never flashes in the wrong size or colours. #}
+{# Link preview for WhatsApp, Facebook and others. The site address comes from ALAMAT_WEB in .env. #}
+  {% set situs = "https://" ~ ((toko.ALAMAT_WEB or "silimau.shop")|replace("https://", "")|replace("http://", "")).rstrip("/") %}
+  <meta name="description" content="Jeruk manis dan jeruk peras segar dari Pariaman. Yuk pesan di sini!">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ situs }}/">
+  <meta property="og:site_name" content="{{ toko.NAMA_TOKO }}">
+  <meta property="og:title" content="{{ toko.NAMA_ROBOT }} - Toko Jeruk {{ toko.NAMA_TOKO }}">
+  <meta property="og:description" content="Jeruk manis dan jeruk peras segar dari Pariaman. Yuk pesan di sini!">
+  <meta property="og:image" content="{{ situs }}/static/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Robot {{ toko.NAMA_ROBOT }}, jeruk oranye yang tersenyum">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
+  {# Accessibility choices are applied before the page draws, so it never flashes in the wrong size or colours. #}
   <script>try{var a=JSON.parse(localStorage.getItem("akses")||"{}");for(var k in a)if(a[k])document.documentElement.classList.add("akses-"+k);document.documentElement.dataset.bahasa=localStorage.getItem("bahasa")==="id"?"id":"min"}catch(e){document.documentElement.dataset.bahasa="min"}</script>
   <script src="{{ toko.aset('bahasa.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
