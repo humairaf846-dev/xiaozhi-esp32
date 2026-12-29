@@ -39,10 +39,19 @@
         <button class="btn small" name="keputusan" value="terima">Uang sudah masuk</button>
         <button class="btn small outline" name="keputusan" value="tolak">Tolak</button>
       </form>
-      {% elif b.status in ("lunas", "ditolak") and b.bukti and not toko.WA_NOTIF_TOKEN %}
-      <a class="btn small outline" href="{{ toko.wa_link(pesan_keputusan(b, b.status == 'lunas'), o.telepon) }}" target="_blank" rel="noopener">Kabari pembeli lewat WA</a>
+      {% elif b.status == "lunas" %}
+      <a class="btn small" href="/pesanan/{{ b.kode }}/struk" target="_blank" rel="noopener">{{ ikon("catatan") }} Struk</a>
+      {% if o.telepon and o.telepon != "-" %}<a class="btn small outline" href="{{ toko.wa_link(pesan_keputusan(b, True, request.base_url|string), o.telepon) }}" target="_blank" rel="noopener">Kirim struk lewat WA</a>{% endif %}
+      {% elif b.status == "ditolak" and b.bukti and not toko.WA_NOTIF_TOKEN %}
+      <a class="btn small outline" href="{{ toko.wa_link(pesan_keputusan(b, False), o.telepon) }}" target="_blank" rel="noopener">Kabari pembeli lewat WA</a>
       {% elif b.status != "lunas" and o.bisa_dibayar %}
-      <a class="btn small outline" href="{{ toko.wa_link('Halo ' ~ o.nama_pelanggan ~ ', total pesanan #' ~ o.id ~ ' di ' ~ toko.NAMA_TOKO ~ ' adalah ' ~ o.total|rupiah ~ '. Silakan bayar di sini: ' ~ request.base_url ~ 'bayar/' ~ b.kode, o.telepon) }}" target="_blank" rel="noopener">Kirim link bayar</a>
+      {% if o.telepon and o.telepon != "-" %}<a class="btn small outline" href="{{ toko.wa_link('Halo ' ~ o.nama_pelanggan ~ ', total pesanan #' ~ o.id ~ ' di ' ~ toko.NAMA_TOKO ~ ' adalah ' ~ o.total|rupiah ~ '. Silakan bayar di sini: ' ~ request.base_url ~ 'bayar/' ~ b.kode, o.telepon) }}" target="_blank" rel="noopener">Kirim link bayar</a>{% endif %}
+      {% endif %}
+      {% if b.status in ("belum", "ditolak") and o.bisa_dibayar and o.status != "batal" %}
+      <form method="post" action="/admin/pembayaran/{{ b.id }}/lunas" class="inline" onsubmit="return confirm('Tandai pesanan #{{ o.id }} sudah dibayar langsung {{ o.total|rupiah }}?')">
+        <input type="hidden" name="kembali" value="{{ kembali or '/admin/pesanan' }}#p{{ o.id }}">
+        <button class="btn small outline">Tandai lunas (bayar langsung)</button>
+      </form>
       {% endif %}
     </div>
     {% endif %}
@@ -50,9 +59,7 @@
       <input type="hidden" name="kembali" value="{{ kembali or '/admin/pesanan' }}#p{{ o.id }}">
       {% if o.pengiriman == "antar" %}
       <label>Ongkir <input type="number" name="ongkir" min="0" step="500" value="{{ o.ongkir if o.ongkir is not none else '' }}" placeholder="Rp"></label>
-      {% if toko.GOOGLE_MAPS_API_KEY %}
-      <button type="submit" formaction="/admin/pesanan/{{ o.id }}/ongkir-otomatis" class="btn small outline" title="Hitung ongkir dari jarak alamat">{{ ikon("peta") }} Hitung otomatis</button>
-      {% endif %}
+      <button type="submit" formaction="/admin/pesanan/{{ o.id }}/ongkir-otomatis" class="btn small outline" title="Hitung ongkir dari perkiraan jarak ke Pasar Pariaman">{{ ikon("peta") }} Hitung otomatis</button>
       {% endif %}
       <label>Estimasi tiba <input type="text" name="estimasi_hari" maxlength="40" value="{{ o.estimasi_hari }}" placeholder="misal 2-3 hari"></label>
       <label>Status

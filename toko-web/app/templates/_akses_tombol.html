@@ -1,0 +1,16 @@
+{# Accessibility menu: bigger text, high contrast, less motion, easier reading and read-aloud. Choices are remembered. #}
+<div class="akses">
+  <button type="button" class="akses-buka" id="akses-buka" aria-expanded="false" aria-controls="akses-panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="ikon"><circle cx="12" cy="4" r="2" fill="currentColor"/><path d="M4 8l8 2 8-2M12 10v5m0 0-3 6m3-6 3 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Aksesibilitas</span>
+  </button>
+  <div class="akses-panel" id="akses-panel" role="group" aria-label="Pengaturan aksesibilitas" hidden>
+    <p class="akses-judul">Atur tampilan sesuai kebutuhan</p>
+    <button type="button" data-akses="besar" aria-pressed="false">Teks besar</button>
+    <button type="button" data-akses="kontras" aria-pressed="false">Kontras tinggi</button>
+    <button type="button" data-akses="baca" aria-pressed="false">Huruf mudah dibaca</button>
+    <button type="button" data-akses="diam" aria-pressed="false">Hentikan animasi</button>
+    <button type="button" data-akses="bacakan" aria-pressed="false">Bacakan yang disentuh</button>
+    <button type="button" class="akses-reset" id="akses-reset">Kembalikan semula</button>
+  </div>
+</div>

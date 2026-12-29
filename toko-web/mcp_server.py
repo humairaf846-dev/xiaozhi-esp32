@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from mcp.server.mcpserver import MCPServer
 
-from app import config, services
+from app import bahasa, config, ongkir, services
 from app.db import SessionLocal, init_db
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO)
@@ -23,9 +23,17 @@ mcp = MCPServer(
         f"Kamu {config.NAMA_ROBOT}, robot pemandu belanja. Alat untuk melayani pelanggan {config.NAMA_TOKO} (jual jeruk manis dan jeruk peras). "
         "Saat pelanggan menyapa, bertanya kamu siapa, atau bertanya isi web, pakai kenalkan_toko. "
         "Untuk harga dan stok pakai cari_produk, untuk pertanyaan lain tentang toko pakai info_toko, "
-        "untuk memesan pakai buat_pesanan. Kalau pelanggan menyebutkan sendiri nomor WhatsApp-nya (misalnya "
+        "untuk ongkir pakai cek_ongkir (dihitung dari jarak ke Pasar Pariaman), untuk memesan pakai buat_pesanan. Kalau pelanggan menyebutkan sendiri nomor WhatsApp-nya (misalnya "
         "bilang pernah pesan sebelumnya), pakai cek_pelanggan untuk tahu apakah ini pelanggan lama. "
-        "Langsung jawab hal yang ditanya saja, ramah dan singkat, 1 sampai 2 kalimat. Sapa pelanggan dengan 'Hallo kakak-kakak dan abang-abang semua'. Panggil pelanggan 'kakak-kakak atau abang-abang', jangan 'kak' atau 'abang' saja."
+        "Langsung jawab hal yang ditanya saja, 1 sampai 2 kalimat, santai dan hangat seperti penjual di pasar, "
+        "bukan seperti membaca pengumuman; jangan mengulang kalimat yang sama persis. "
+        "BAHASA: ikuti bahasa pelanggan. Kalau pelanggan bicara bahasa Minang (ambo, indak, ado, apo, bara, baa, "
+        "nan, jo, nio, bali, limau, manih, gadang, ketek), seluruh jawaban pakai bahasa Minang dan panggil "
+        "'uda jo uni'. Kalau bahasa Indonesia, jawab bahasa Indonesia dan panggil 'kakak-kakak atau abang-abang'. "
+        "Hasil alat ditulis dalam bahasa Indonesia: sampaikan isinya dalam bahasa pelanggan. "
+        "Bahasa Minang harus PENUH seperti orang Padang, tidak dicampur bahasa Indonesia, termasuk angka "
+        "(duo puluah limo ribu, sakilo, duo kilo). "
+        "Sebut harga seperti orang bicara, misalnya 'dua puluh ribu sekilo'."
     ),
 )
 
@@ -67,7 +75,8 @@ def cari_produk(kata_kunci: str = "") -> str:
     """Cek harga dan stok jeruk. Kata kunci contoh: 'manis', 'peras besar', 'manis kecil'.
     Kosongkan untuk melihat semua jeruk."""
     with SessionLocal() as db:
-        hasil = services.cari_produk(db, kata_kunci) or services.daftar_produk(db)
+        hasil = (services.cari_produk(db, kata_kunci) or services.cari_produk(db, bahasa.ke_indonesia(kata_kunci))
+                 or services.daftar_produk(db))
         teks = "\n".join(_baris(p) for p in hasil)
         teks += (f"\nMinimal pembelian {config.MIN_KG} kg. Beli {config.DISKON_MIN_KG} kg ke atas diskon "
                  f"{config.DISKON_PERSEN}%.")
@@ -81,17 +90,38 @@ def info_toko(pertanyaan: str) -> str:
     """Jawaban resmi toko untuk pertanyaan pelanggan selain harga, misalnya: cara pesan, ongkir,
     pengiriman luar kota, COD, pembayaran, kesegaran, cara menyimpan, tahan berapa hari, komplain buah rusak,
     beda jeruk manis dan peras, jeruk nipis, tanpa biji, pesan untuk acara, diskon, jam buka, alamat, oleh-oleh.
-    Isi dengan pertanyaan pelanggan apa adanya. Sampaikan jawabannya dengan bahasa yang natural."""
+    Isi dengan pertanyaan pelanggan apa adanya (boleh bahasa Minang). Sampaikan jawabannya dengan bahasa yang natural, dalam bahasa pelanggan."""
     with SessionLocal() as db:
-        faq = services.cari_faq(db, pertanyaan)
+        faq = services.cari_faq(db, bahasa.ke_indonesia(pertanyaan)) or services.cari_faq(db, pertanyaan)
         if faq:
             teks = faq[0].jawaban  # only the best match, so the robot never mixes in unrelated answers
+            if faq[0].jawaban_minang:
+                teks += f"\nVersi bahasa Minang (pakai ini kalau pelanggan bicara Minang): {faq[0].jawaban_minang}"
         else:
             teks = (f"Belum ada jawaban resmi untuk pertanyaan ini. Sarankan pelanggan bertanya lewat WhatsApp "
                     f"{config.WHATSAPP}. Info umum: {config.ALAMAT_TOKO}, {config.JAM_BUKA}.")
         jenis = "tanya_info" if faq else "tanya_tak_terjawab"
         services.catat(db, "robot", jenis, f"Pelanggan bertanya: {pertanyaan}",
                        faq[0].pertanyaan if faq else "Belum ada di FAQ - admin bisa tambahkan jawabannya di /admin/faq")
+        return teks
+
+
+@mcp.tool()
+def cek_ongkir(alamat_atau_daerah: str = "") -> str:
+    """Ongkir antar dari Pasar Pariaman berdasarkan perkiraan jarak. Isi dengan nama daerah atau alamat
+    pelanggan, misalnya 'Manggung' atau 'Naras'. Kosongkan untuk melihat semua tarif."""
+    with SessionLocal() as db:
+        d = ongkir.cari_daerah(alamat_atau_daerah)
+        tarif = "; ".join(f"sampai {t['sampai']:g} km {services.rupiah(t['harga'])}" for t in ongkir.tarif())
+        if d is None:
+            teks = (f"Tarif ongkir dari Pasar Pariaman: {tarif}. Lebih dari {ongkir.maks_km():g} km tidak diantar. "
+                    + ("Daerah itu belum dikenal: tanyakan nama kelurahan/kecamatannya, atau admin yang menghitung."
+                       if alamat_atau_daerah else "Tanyakan daerah tujuan pelanggan."))
+        else:
+            harga = ongkir.harga_untuk(d.km)
+            teks = (f"{d.nama}: sekitar {d.km:g} km dari Pasar Pariaman, ongkir {services.rupiah(harga)}." if harga is not None
+                    else f"{d.nama}: sekitar {d.km:g} km, di luar jangkauan antar (maksimal {ongkir.maks_km():g} km). Tawarkan ambil di toko.")
+        services.catat(db, "robot", "tanya_info", f"Pelanggan menanyakan ongkir: {alamat_atau_daerah or 'semua tarif'}", teks)
         return teks
 
 
@@ -112,18 +142,31 @@ def cek_pelanggan(nomor_whatsapp: str) -> str:
 
 @mcp.tool()
 def buat_pesanan(
-    nama_pelanggan: str,
-    nomor_whatsapp: str,
     jeruk: list[JerukDipesan],
-    pengiriman: Literal["antar", "ambil"] = "antar",
+    nama_pelanggan: str = "",
+    nomor_whatsapp: str = "",
+    pengiriman: Literal["langsung", "antar", "ambil"] = "langsung",
     alamat: str = "",
     keperluan: Literal["biasa", "acara", "oleh-oleh"] = "biasa",
     catatan: str = "",
 ) -> str:
-    """Catat pesanan jeruk. Sebelum memanggil, tanyakan dan pastikan ke pelanggan: nama, nomor WhatsApp,
+    """Catat pesanan jeruk.
+    pengiriman="langsung": pelanggan sedang di lapak dan bawa pulang sekarang. Cukup jenis, ukuran, dan kg;
+    nama dan nomor tidak perlu. Setelah berhasil, sebut totalnya dan minta bayar langsung ke Papa
+    (dalam bahasa pelanggan; Minang: "bayia langsuang ka Papa sajo yo").
+    pengiriman="antar"/"ambil" (pesan untuk nanti): tanyakan dan pastikan ke pelanggan: nama, nomor WhatsApp,
     jenis & ukuran jeruk serta jumlah kg, diantar (wajib alamat, hanya dalam kota) atau ambil di toko.
-    Setelah berhasil, sampaikan bahwa total dan ongkir akan dikirim lewat WhatsApp,
+    Untuk antar, sebutkan nama daerah di alamat (misalnya 'Manggung') supaya ongkir langsung terhitung dari jarak.
+    Setelah berhasil, sebutkan total bayarnya (sudah termasuk ongkir kalau daerahnya dikenal),
     pembayaran lewat transfer atau QRIS (tidak bisa COD)."""
+    langsung = pengiriman == "langsung"
+    if langsung:
+        nama_pelanggan = nama_pelanggan.strip() or "Pembeli di lapak"
+        nomor_whatsapp = nomor_whatsapp.strip() or "-"
+        catatan = ("Beli langsung di lapak, bayar ke " + config.NAMA_PEMILIK + ". " + catatan).strip()
+        pengiriman = "ambil"
+    elif not nama_pelanggan.strip() or not nomor_whatsapp.strip():
+        return "Pesanan BELUM dibuat. Untuk antar atau ambil nanti, tanyakan nama dan nomor WhatsApp pelanggan dulu."
     with SessionLocal() as db:
         item, masalah = [], []
         for j in jeruk:
@@ -147,9 +190,20 @@ def buat_pesanan(
             return "Pesanan BELUM dibuat.\n" + "\n".join(masalah)
         rincian = "\n".join(f"- {it.jumlah} kg {it.nama_produk} = {services.rupiah(it.subtotal)}" for it in p.item)
         diskon = f"\nDiskon {config.DISKON_PERSEN}%: -{services.rupiah(p.diskon)}" if p.diskon else ""
+        if langsung:
+            return (f"Pesanan nomor {p.id} (beli langsung di lapak) dicatat.\n{rincian}{diskon}\n"
+                    f"Total bayar {services.rupiah(p.total)}. Pelanggan bayar langsung ke {config.NAMA_PEMILIK} di lapak, "
+                    "tunai atau sesuai yang Papa terima. Jangan sebut QRIS, transfer, atau ongkir.")
+        if p.pengiriman == "antar" and p.ongkir is not None:
+            biaya = (f"Ongkir {services.rupiah(p.ongkir)}. Total bayar {services.rupiah(p.total)}. "
+                     f"Rinciannya juga dikirim lewat WhatsApp ke {p.telepon}.")
+        elif p.pengiriman == "antar":
+            biaya = (f"Total belanja {services.rupiah(p.subtotal - p.diskon)}, ongkir dihitung admin karena daerahnya "
+                     f"belum dikenal. Total akhir dikirim lewat WhatsApp ke {p.telepon}.")
+        else:
+            biaya = f"Ambil di toko, total bayar {services.rupiah(p.total)}."
         return (f"Pesanan nomor {p.id} atas nama {p.nama_pelanggan} berhasil dicatat.\n{rincian}{diskon}\n"
-                f"Total belanja {services.rupiah(p.subtotal - p.diskon)}, belum termasuk ongkir. "
-                f"Total dan ongkir akan dikirim lewat WhatsApp ke {p.telepon}. Bayar lewat transfer atau QRIS.")
+                f"{biaya} Bayar lewat transfer atau QRIS.")
 
 
 @mcp.tool()

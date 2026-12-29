@@ -9,9 +9,10 @@
   <script src="{{ toko.aset('cart.js') }}"></script>
 </head>
 <body>
+  {% include "_akses.html" %}
   <header class="topbar">
     <a class="brand" href="{{ '/admin' if admin else '/toko' }}">{{ JERUK }}<span>{{ toko.NAMA_TOKO }}</span></a>
-    <nav>
+    <nav aria-label="Menu utama">
       {% if admin %}
         <a href="/admin">Dashboard</a>
         <a href="/admin/aktivitas">Aktivitas</a>
@@ -30,9 +31,11 @@
         <a href="/pesanan-saya">Pesanan Saya</a>
         <a href="/keranjang" class="cart-link">{{ ikon("keranjang") }} Keranjang <span id="cart-count" class="badge">0</span></a>
       {% endif %}
+      {% if not admin %}{% include "_bahasa_tombol.html" %}{% endif %}
+      {% include "_akses_tombol.html" %}
     </nav>
   </header>
-  <main class="container">
+  <main class="container" id="isi-utama" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">
@@ -43,7 +46,7 @@
   <dialog id="qris-dialog" class="qris-dialog" aria-label="Pembayaran QRIS">
     <form method="dialog"><button class="qris-tutup" aria-label="Tutup">×</button></form>
     <h2>Pembayaran QRIS</h2>
-    <img src="/static/img/qris.png" alt="Kode QRIS {{ toko.NAMA_TOKO }}">
+    <img src="{{ toko.aset('img/qris.png') }}" alt="Kode QRIS {{ toko.NAMA_TOKO }}">
     <p class="muted small">Scan dari aplikasi dompet digital atau mobile banking, isi nominal sesuai total dari kami, lalu kirim bukti bayarnya.</p>
     {% if toko.ada_rekening %}
     <div class="rek-ringkas"><b>Transfer bank</b>
@@ -89,5 +92,6 @@
   <script src="{{ toko.aset('bantu.js') }}"></script>
   {% endif %}
   {% endif %}
+  <script src="{{ toko.aset('akses.js') }}"></script>
 </body>
 </html>

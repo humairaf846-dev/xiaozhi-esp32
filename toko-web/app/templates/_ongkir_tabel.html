@@ -1,0 +1,14 @@
+<details class="ongkir-tabel">
+  <summary>Lihat tarif ongkir per jarak dari Pasar Pariaman</summary>
+  <table class="table">
+    <caption class="sr-only">Tarif ongkir berdasarkan jarak dari Pasar Pariaman</caption>
+    <thead><tr><th scope="col">Jarak</th><th scope="col">Ongkir</th><th scope="col">Contoh daerah</th></tr></thead>
+    <tbody>
+    {% for t in ongkir.tarif() %}
+      <tr><td>{{ '%g' % t.dari }}–{{ '%g' % t.sampai }} km</td><td>{{ t.harga|rupiah }}</td>
+        <td>{% for d in ongkir.DAERAH if d.km > t.dari and d.km <= t.sampai %}{{ d.nama }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Lebih dari {{ '%g' % ongkir.maks_km() }} km belum bisa diantar (bisa ambil di toko). Jarak adalah perkiraan.</p>
+</details>

@@ -21,6 +21,7 @@ from .config import BASE_DIR
 from .db import SessionLocal, init_db
 from .ikon import JERUK, SENYUM, ikon
 from .jawab import jawab
+from . import ongkir as ongkir_mod
 from .models import Faq, KodePromo, Pembayaran, Percakapan, PesanChat, Pesanan, Produk
 from .seed import isi_contoh_jika_kosong
 
@@ -114,7 +115,7 @@ def _ip(request: Request) -> str:
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 templates.env.filters["rupiah"] = services.rupiah
 templates.env.globals.update(
-    toko=config, LABEL_STATUS=services.LABEL_STATUS, STATUS_PESANAN=services.STATUS_PESANAN,
+    ongkir=ongkir_mod, toko=config, LABEL_STATUS=services.LABEL_STATUS, STATUS_PESANAN=services.STATUS_PESANAN,
     ikon=ikon, JERUK=JERUK, SENYUM=SENYUM, LABEL_BAYAR=services.LABEL_BAYAR, LABEL_METODE=services.LABEL_METODE,
     label_pembeli=services.label_pembeli, tab_pesanan=services.tab_pesanan, TAB_PESANAN=services.TAB_PESANAN,
     pesan_keputusan=services.pesan_keputusan,
@@ -211,7 +212,7 @@ def kirim_bukti(request: Request, kode: str, tugas: BackgroundTasks, metode: str
                                 status_code=303)
     if bayar.status == "lunas" or not pesanan.bisa_dibayar:
         return RedirectResponse(kembali, status_code=303)
-    if metode not in services.LABEL_METODE or (metode == "transfer" and not config.ada_rekening) \
+    if metode not in services.LABEL_METODE or metode == "tunai" or (metode == "transfer" and not config.ada_rekening) \
             or (metode == "cod" and pesanan.pengiriman != "ambil"):
         return RedirectResponse(f"{kembali}?error={quote('Pilih cara bayar dulu ya.')}", status_code=303)
     if metode == "transfer" and bank not in {b["bank"] for b in config.REKENING_BANKS}:
@@ -264,6 +265,7 @@ def pesan(
     telepon: str = Form(...),
     pengiriman: str = Form("antar"),
     alamat: str = Form(""),
+    daerah: str = Form(""),
     keperluan: str = Form("biasa"),
     tanggal_butuh: str = Form(""),
     catatan: str = Form(""),
@@ -271,7 +273,7 @@ def pesan(
     item_json: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    form = {"nama": nama, "telepon": telepon, "pengiriman": pengiriman, "alamat": alamat,
+    form = {"nama": nama, "telepon": telepon, "pengiriman": pengiriman, "alamat": alamat, "daerah": daerah,
             "keperluan": keperluan, "tanggal_butuh": tanggal_butuh, "catatan": catatan, "kode_promo": kode_promo}
     if services.laju_terlampaui(f"pesan:{_ip(request)}", 10, timedelta(minutes=10)):
         return render(request, "keranjang.html", error="Terlalu banyak pesanan dalam waktu singkat, coba lagi sebentar lagi.", form=form)
@@ -282,13 +284,13 @@ def pesan(
         return render(request, "keranjang.html", error="Data pesanan tidak valid, coba ulangi.", form=form)
     try:
         pesanan = services.buat_pesanan(db, nama, item, telepon, alamat, pengiriman, keperluan, tgl,
-                                        catatan, sumber="web", kode_promo=kode_promo)
+                                        catatan, sumber="web", kode_promo=kode_promo, daerah=daerah)
     except services.PesananError as e:
         db.rollback()
         return render(request, "keranjang.html", error=str(e), form=form)
     kode = pesanan.pembayaran.kode
     # Shopee-style: go straight to picking a payment method when the total is already final
-    # (pickup orders). Delivery orders still need the admin to set ongkir first.
+    # (pickup, or delivery to a known area). Only an unknown area waits for the admin to set ongkir.
     tujuan = f"/bayar/{kode}?baru=1" if pesanan.bisa_dibayar else f"/pesanan/{kode}?baru=1"
     return _ke_pesanan(request, pesanan, tujuan)
 
@@ -337,6 +339,20 @@ def detail_pesanan(request: Request, kode: str, baru: int = 0, dibayar: int = 0,
     pesanan = _pembayaran(db, kode).pesanan
     return render(request, "pesanan_detail.html", pesanan=pesanan, baru=bool(baru), dibayar=bool(dibayar),
                   langkah=services.langkah_pesanan(pesanan), wa=config.wa_link(services.pesan_whatsapp(pesanan)))
+
+
+@app.get("/pesanan/{kode}/struk", response_class=HTMLResponse)
+def struk_pesanan(request: Request, kode: str, db: Session = Depends(get_db)):
+    """Receipt for the buyer, only once the payment is confirmed. Printable and savable as PDF."""
+    bayar = _pembayaran(db, kode)
+    if bayar.status != "lunas":
+        return RedirectResponse(f"/pesanan/{kode}", status_code=303)
+    pesanan = bayar.pesanan
+    teks_wa = (f"Struk pembayaran pesanan #{pesanan.id} di {config.NAMA_TOKO}: "
+               f"{services.link_struk(bayar, str(request.base_url))}")
+    return render(request, "struk.html", pesanan=pesanan, bayar=bayar,
+                  wa_bagikan=f"https://wa.me/?text={quote(teks_wa)}",
+                  wa_pembeli=config.wa_link(teks_wa, pesanan.telepon) if pesanan.telepon not in ("", "-") else "")
 
 
 @app.get("/pesanan/{kode}/status")
@@ -700,7 +716,7 @@ def admin_pesanan(request: Request, status: str = "", sumber: str = "", db: Sess
 
 
 @app.post("/admin/pembayaran/{bayar_id}", dependencies=[Depends(wajib_admin)])
-def admin_putuskan_bayar(tugas: BackgroundTasks, bayar_id: int, keputusan: str = Form(...),
+def admin_putuskan_bayar(request: Request, tugas: BackgroundTasks, bayar_id: int, keputusan: str = Form(...),
                          kembali: str = Form("/admin/pesanan"), db: Session = Depends(get_db)):
     if not kembali.startswith("/admin") or kembali.startswith("//"):
         kembali = "/admin/pesanan"
@@ -712,8 +728,28 @@ def admin_putuskan_bayar(tugas: BackgroundTasks, bayar_id: int, keputusan: str =
     except services.PesananError as e:
         db.rollback()
         return RedirectResponse(f"/admin/pesanan?error={quote(str(e))}", status_code=303)
-    if bayar.pesanan.telepon:
-        tugas.add_task(notif.kirim_wa, services.pesan_keputusan(bayar, keputusan == "terima"), bayar.pesanan.telepon)
+    if bayar.pesanan.telepon and bayar.pesanan.telepon != "-":
+        tugas.add_task(notif.kirim_wa, services.pesan_keputusan(bayar, keputusan == "terima", str(request.base_url)),
+                       bayar.pesanan.telepon)
+    return RedirectResponse(kembali, status_code=303)
+
+
+@app.post("/admin/pembayaran/{bayar_id}/lunas", dependencies=[Depends(wajib_admin)])
+def admin_lunas_langsung(request: Request, tugas: BackgroundTasks, bayar_id: int,
+                         kembali: str = Form("/admin/pesanan"), db: Session = Depends(get_db)):
+    """Paid directly to Papa: mark it paid so the buyer gets a receipt."""
+    if not kembali.startswith("/admin") or kembali.startswith("//"):
+        kembali = "/admin/pesanan"
+    bayar = db.get(Pembayaran, bayar_id)
+    if bayar is None:
+        raise HTTPException(404, "Pembayaran tidak ditemukan")
+    try:
+        services.tandai_lunas_langsung(db, bayar)
+    except services.PesananError as e:
+        db.rollback()
+        return RedirectResponse(f"/admin/pesanan?error={quote(str(e))}", status_code=303)
+    if bayar.pesanan.telepon and bayar.pesanan.telepon != "-":
+        tugas.add_task(notif.kirim_wa, services.pesan_keputusan(bayar, True, str(request.base_url)), bayar.pesanan.telepon)
     return RedirectResponse(kembali, status_code=303)
 
 
@@ -744,7 +780,7 @@ def admin_ubah_pesanan(request: Request, tugas: BackgroundTasks, pesanan_id: int
 
 @app.post("/admin/pesanan/{pesanan_id}/ongkir-otomatis", dependencies=[Depends(wajib_admin)])
 def admin_ongkir_otomatis(pesanan_id: int, kembali: str = Form("/admin/pesanan"), db: Session = Depends(get_db)):
-    """Distance-based ongkir via Google Maps - only does anything once GOOGLE_MAPS_API_KEY is set."""
+    """Distance-based ongkir: Google Maps when GOOGLE_MAPS_API_KEY is set, else the area distance estimate."""
     if not kembali.startswith("/admin"):
         kembali = "/admin/pesanan"
     pesanan = db.get(Pesanan, pesanan_id)
@@ -752,7 +788,12 @@ def admin_ongkir_otomatis(pesanan_id: int, kembali: str = Form("/admin/pesanan")
         raise HTTPException(404)
     ongkir = services.hitung_ongkir_jarak(pesanan.alamat)
     if ongkir is None:
-        return RedirectResponse(f"/admin/pesanan?error={quote('Ongkir otomatis belum aktif atau alamat tidak ditemukan. Isi GOOGLE_MAPS_API_KEY di .env, atau hitung manual.')}", status_code=303)
+        kira = ongkir_mod.hitung(pesanan.alamat)
+        if kira.terlalu_jauh:
+            return RedirectResponse(f"/admin/pesanan?error={quote(f'{kira.daerah.nama} sekitar {kira.daerah.km:g} km, di luar jangkauan antar. Isi ongkir manual kalau tetap mau diantar.')}", status_code=303)
+        ongkir = kira.harga
+    if ongkir is None:
+        return RedirectResponse(f"/admin/pesanan?error={quote('Daerah di alamat ini belum dikenal. Hitung manual, atau tambahkan daerahnya di app/ongkir.py.')}", status_code=303)
     services.ubah_pesanan(db, pesanan_id, pesanan.status, ongkir)
     return RedirectResponse(kembali, status_code=303)
 
@@ -775,11 +816,12 @@ def admin_faq(request: Request, db: Session = Depends(get_db)):
 
 @app.post("/admin/faq/simpan", dependencies=[Depends(wajib_admin)])
 def admin_faq_simpan(faq_id: int | None = Form(None), pertanyaan: str = Form(...), jawaban: str = Form(...),
-                     aktif: bool = Form(False), db: Session = Depends(get_db)):
+                     jawaban_minang: str = Form(""), aktif: bool = Form(False), db: Session = Depends(get_db)):
     f = db.get(Faq, faq_id) if faq_id else Faq()
     if f is None:
         raise HTTPException(404)
     f.pertanyaan, f.jawaban, f.aktif = pertanyaan.strip(), jawaban.strip(), aktif
+    f.jawaban_minang = jawaban_minang.strip()
     db.add(f)
     db.commit()
     return RedirectResponse("/admin/faq", status_code=303)

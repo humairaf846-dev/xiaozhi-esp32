@@ -68,12 +68,32 @@ async function tampilkanKeranjang() {
   document.getElementById("cart-kg").textContent = totalKg + " kg";
   document.getElementById("row-diskon").hidden = !diskon;
   document.getElementById("cart-diskon").textContent = "− " + rupiah(diskon);
-  document.getElementById("cart-total").textContent = rupiah(subtotal - diskon);
+  window.totalBelanja = subtotal - diskon;
+  tampilkanOngkir();
   const hint = document.getElementById("hint-diskon");
   const kurang = T.diskonMinKg - totalKg;
   hint.hidden = kosongSekarang || kurang <= 0;
   hint.textContent = `Tambah ${kurang} kg lagi untuk dapat diskon ${T.diskonPersen}%!`;
 }
+
+// Delivery to a listed area: its shipping cost goes straight into the total shown in the cart.
+function tampilkanOngkir() {
+  const total = document.getElementById("cart-total");
+  if (!total) return;
+  const pilih = document.getElementById("pilih-daerah");
+  const ambil = document.querySelector("input[name=pengiriman][value=ambil]");
+  const opsi = pilih && pilih.selectedOptions[0];
+  const harga = !ambil?.checked && opsi && opsi.dataset.harga ? parseInt(opsi.dataset.harga, 10) : null;
+  total.textContent = rupiah((window.totalBelanja || 0) + (harga || 0));
+  const catatan = document.getElementById("cart-total-catatan");
+  if (catatan) catatan.textContent = ambil?.checked ? "(ambil di toko, tanpa ongkir)"
+    : harga !== null ? `(termasuk ongkir ${rupiah(harga)})` : "(belum termasuk ongkir)";
+  const info = document.getElementById("ongkir-info");
+  if (info && opsi && opsi.dataset.harga) info.textContent = `Ongkir ke ${opsi.value}: ${rupiah(harga)} (sekitar ${opsi.dataset.km} km dari Pasar Pariaman).`;
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "pilih-daerah" || e.target.name === "pengiriman") tampilkanOngkir();
+});
 
 function toggleAlamat() {
   const ambil = document.querySelector("input[name=pengiriman][value=ambil]");

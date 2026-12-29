@@ -21,6 +21,8 @@
   <form method="post" action="/admin/faq/simpan">
     <label>Pertanyaan <input name="pertanyaan" required></label>
     <label>Jawaban <textarea name="jawaban" rows="3" required></textarea></label>
+    <label>Jawaban bahasa Minang <span class="muted small">(boleh kosong: robot menerjemahkan sendiri, tapi hasilnya kurang luwes)</span>
+      <textarea name="jawaban_minang" rows="3" lang="min"></textarea></label>
     <input type="hidden" name="aktif" value="true">
     <button class="btn">Tambah</button>
   </form>
@@ -38,6 +40,7 @@
   <input type="hidden" name="faq_id" value="{{ f.id }}">
   <label>Pertanyaan <input name="pertanyaan" value="{{ f.pertanyaan }}" required></label>
   <label>Jawaban <textarea name="jawaban" rows="3" required>{{ f.jawaban }}</textarea></label>
+  <label>Jawaban bahasa Minang <textarea name="jawaban_minang" rows="3" lang="min">{{ f.jawaban_minang or "" }}</textarea></label>
   <div class="row-between">
     <span></span>
     <label class="check"><input type="checkbox" name="aktif" value="true" {% if f.aktif %}checked{% endif %}> Aktif</label>

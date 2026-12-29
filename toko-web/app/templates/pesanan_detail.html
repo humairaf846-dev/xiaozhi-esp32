@@ -28,15 +28,67 @@
     </ol>
     {% endif %}
   </section>
+  {% if pesanan.pembayaran.status == "lunas" %}
+  <div class="psn-struk">
+    {{ ikon("cek") }}<div><b>Pembayaran lunas {{ pesanan.pembayaran.jumlah|rupiah }}.</b><p>Struknya bisa dilihat, dicetak, atau disimpan sebagai PDF.</p></div>
+    <a class="btn" href="/pesanan/{{ pesanan.pembayaran.kode }}/struk">{{ ikon("catatan") }} Lihat struk</a>
+  </div>
+  {% endif %}
   {% if pesanan.status != "batal" %}
-  {% if pesanan.bisa_dibayar and pesanan.pembayaran.status in ("belum", "ditolak") %}
-  <a class="btn big full" href="/bayar/{{ pesanan.pembayaran.kode }}">{{ ikon("bayar") }} Bayar sekarang</a>
+  {% if pesanan.pembayaran.status == "menunggu" %}
+  <p class="psn-info">{{ ikon("jam") }} <span><b>Bukti bayar sudah kami terima.</b> Admin sedang mengecek uangnya. Begitu dikonfirmasi, pesanan langsung diproses dan struk muncul di sini.</span></p>
+  {% elif pesanan.bisa_dibayar and pesanan.pembayaran.status in ("belum", "ditolak") %}
+  <a class="btn big full" href="#judul-qris">{{ ikon("bayar") }} Bayar sekarang</a>
   {% elif not pesanan.bisa_dibayar and pesanan.status in ("baru", "menunggu_bayar") %}
   <p class="psn-info">{{ ikon("jam") }} Kami sedang menghitung ongkir. Setelah itu tombol bayar muncul di sini.</p>
   {% elif pesanan.status == "diproses" %}
   <p class="psn-info">{{ ikon("cek") }} Pesanan sudah dikemas, segera kami siapkan.</p>
   {% elif pesanan.status == "dikirim" %}
   <p class="psn-info">{{ ikon("kirim") }} {{ "Siap diambil di toko ya." if pesanan.pengiriman == "ambil" else "Sedang dalam perjalanan ke alamat kamu." }}</p>
+  {% endif %}
+  {% if pesanan.status in ("baru", "menunggu_bayar") and pesanan.pembayaran.status in ("belum", "ditolak") and not dibayar %}
+  <section class="psn-kartu psn-qris" aria-labelledby="judul-qris">
+    <h2 id="judul-qris">{{ ikon("qris") }} Bayar pakai QRIS</h2>
+    <img src="{{ toko.aset('img/qris.png') }}" alt="Kode QRIS {{ toko.NAMA_TOKO }} untuk pembayaran">
+    {% if pesanan.bisa_dibayar %}
+    <p class="psn-qris-nominal">Nominal yang dibayar: <b>{{ pesanan.total|rupiah }}</b></p>
+    {% if pesanan.pembayaran.status == "ditolak" %}<div class="alert">Bukti sebelumnya belum sesuai. Silakan kirim lagi ya.</div>{% endif %}
+    {% if toko.ada_rekening %}
+    <details class="psn-rekening"><summary>Mau transfer bank? Lihat nomor rekening</summary>
+      {% for b in toko.REKENING_BANKS %}<p>{{ b.bank }} <b>{{ b.nomor }}</b> a.n. {{ b.nama }}</p>{% endfor %}
+    </details>
+    {% endif %}
+    <form method="post" action="/bayar/{{ pesanan.pembayaran.kode }}" enctype="multipart/form-data" class="psn-bukti">
+      <h3>Sudah bayar? Kirim buktinya</h3>
+      <p class="muted small">Foto atau screenshot bukti transfer / QRIS. Admin cek, lalu pesanan langsung diproses.</p>
+      <fieldset class="choice">
+        <legend>Bayar lewat</legend>
+        <label><input type="radio" name="metode" value="qris" checked> QRIS</label>
+        {% if toko.ada_rekening %}{% for b in toko.REKENING_BANKS %}
+        <label><input type="radio" name="metode" value="transfer" data-bank="{{ b.bank }}"> Transfer {{ b.bank }}</label>
+        {% endfor %}{% endif %}
+      </fieldset>
+      <input type="hidden" name="bank" value="">
+      <label class="unggah">{{ ikon("unggah") }}<span class="unggah-nama">Pilih foto bukti bayar</span>
+        <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required>
+      </label>
+      <button class="btn big full">{{ ikon("cek") }} Kirim bukti bayar</button>
+    </form>
+    <script>
+      (() => {
+        const f = document.currentScript.previousElementSibling;
+        f.addEventListener("change", (e) => {
+          if (e.target.name === "metode") f.bank.value = e.target.dataset.bank || "";
+          if (e.target.name === "bukti") f.querySelector(".unggah-nama").textContent = e.target.files[0]?.name || "Pilih foto bukti bayar";
+        });
+      })();
+    </script>
+    {% else %}
+    <p class="psn-qris-nominal">Belanja: <b>{{ pesanan.total|rupiah }}</b> + ongkir</p>
+    <p class="muted small">Ongkir sedang kami hitung. Tunggu total akhirnya muncul di halaman ini (atau kami kabari lewat WhatsApp), baru scan dan bayar sesuai total itu.</p>
+    {% endif %}
+    <a class="btn outline full" href="{{ toko.aset('img/qris.png') }}" download="QRIS-{{ toko.NAMA_TOKO|replace(' ', '-') }}.png">Simpan gambar QRIS</a>
+  </section>
   {% endif %}
   {% endif %}
   <section class="psn-kartu">

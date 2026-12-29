@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Struk #{{ pesanan.id }} - {{ toko.NAMA_TOKO }}</title>
+  {% include "_kepala.html" %}
+  <style>
+    body { background: #f1ebe0; }
+    .struk-wadah { max-width: 420px; margin: 24px auto; padding: 0 14px 40px; }
+    .struk { background: #fff; padding: 26px 22px 30px; font: 15px/1.5 "Courier New", ui-monospace, monospace; color: #111;
+      box-shadow: 0 14px 30px -18px rgba(0,0,0,.45); position: relative; }
+    .struk::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+      background: linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 14px 10px, linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 14px 10px; }
+    .struk h1 { font: 700 1.35rem var(--font-judul); text-align: center; margin: 0; letter-spacing: .02em; }
+    .struk .tengah { text-align: center; } .struk .kecil { font-size: 13px; }
+    .struk hr { border: 0; border-top: 1.5px dashed #555; margin: 12px 0; }
+    .struk .baris { display: flex; justify-content: space-between; gap: 12px; }
+    .struk .baris span:last-child { text-align: right; white-space: nowrap; }
+    .struk .item b { display: block; font-weight: 700; }
+    .struk .total { font-size: 1.15rem; font-weight: 700; }
+    .struk .cap { display: block; width: fit-content; margin: 14px auto 6px; border: 3px solid #1b7a35; color: #1b7a35;
+      font: 800 1.3rem "Inter", sans-serif; letter-spacing: .2em; padding: 4px 18px; border-radius: 8px; transform: rotate(-6deg); }
+    .struk-aksi { display: grid; gap: 10px; margin-top: 26px; }
+    .struk-aksi .btn { justify-content: center; }
+    @media print {
+      @page { margin: 6mm; }
+      body { background: #fff; } .struk-wadah { margin: 0 auto; padding: 0; max-width: 80mm; }
+      .struk { box-shadow: none; padding: 0; } .struk::after, .struk-aksi, .lewati { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<a class="lewati" href="#isi-utama">Lewati ke isi utama</a>
+<main class="struk-wadah" id="isi-utama" tabindex="-1">
+  <article class="struk" aria-label="Struk pembayaran pesanan nomor {{ pesanan.id }}">
+    <h1>{{ toko.NAMA_TOKO }}</h1>
+    <p class="tengah kecil">Toko Jeruk · {{ toko.ALAMAT_TOKO }}<br>WA {{ toko.WHATSAPP }}</p>
+    <hr>
+    <div class="baris"><span>No. pesanan</span><span>#{{ pesanan.id }}</span></div>
+    <div class="baris"><span>Tanggal pesan</span><span>{{ pesanan.dibuat.strftime("%d/%m/%Y %H:%M") }}</span></div>
+    <div class="baris"><span>Dibayar</span><span>{{ (bayar.diputus or bayar.dikirim).strftime("%d/%m/%Y %H:%M") if (bayar.diputus or bayar.dikirim) else "-" }}</span></div>
+    <div class="baris"><span>Pembeli</span><span>{{ pesanan.nama_pelanggan }}</span></div>
+    {% if pesanan.telepon and pesanan.telepon != "-" %}<div class="baris"><span>WhatsApp</span><span>{{ pesanan.telepon }}</span></div>{% endif %}
+    <hr>
+    {% for it in pesanan.item %}
+    <div class="item">
+      <b>{{ it.nama_produk }}</b>
+      <div class="baris"><span>{{ it.jumlah }} kg x {{ it.harga|rupiah }}</span><span>{{ it.subtotal|rupiah }}</span></div>
+    </div>
+    {% endfor %}
+    <hr>
+    <div class="baris"><span>Subtotal</span><span>{{ pesanan.subtotal|rupiah }}</span></div>
+    {% if pesanan.diskon %}<div class="baris"><span>Diskon{% if pesanan.kode_promo %} ({{ pesanan.kode_promo }}){% endif %}</span><span>-{{ pesanan.diskon|rupiah }}</span></div>{% endif %}
+    {% if pesanan.pengiriman == "antar" %}<div class="baris"><span>Ongkir</span><span>{{ (pesanan.ongkir or 0)|rupiah }}</span></div>{% endif %}
+    <hr>
+    <div class="baris total"><span>TOTAL</span><span>{{ pesanan.total|rupiah }}</span></div>
+    <div class="baris"><span>Bayar via</span><span>{{ LABEL_METODE.get(bayar.metode, bayar.metode or "-") }}{% if bayar.bank %} {{ bayar.bank }}{% endif %}</span></div>
+    <div class="baris"><span>Pengiriman</span><span>{{ "Ambil di toko" if pesanan.pengiriman == "ambil" else "Diantar" }}</span></div>
+    {% if pesanan.pengiriman == "antar" %}<p class="kecil">Alamat: {{ pesanan.alamat }}</p>{% endif %}
+    <span class="cap" role="img" aria-label="Status: lunas">LUNAS</span>
+    <hr>
+    <p class="tengah kecil">Terima kasih sudah belanja!<br>Tarimo kasih alah babalanjo di siko!</p>
+  </article>
+
+  <div class="struk-aksi">
+    <button type="button" class="btn big" onclick="window.print()">{{ ikon("catatan") }} Cetak / simpan PDF</button>
+    {% if wa_pembeli %}<a class="btn big outline" href="{{ wa_pembeli }}" target="_blank" rel="noopener">{{ ikon("chat") }} Kirim struk ke WhatsApp pembeli</a>{% endif %}
+    <a class="btn big outline" href="{{ wa_bagikan }}" target="_blank" rel="noopener">{{ ikon("chat") }} Bagikan lewat WhatsApp</a>
+    <a class="btn outline" href="/pesanan/{{ bayar.kode }}">&larr; Kembali ke pesanan</a>
+  </div>
+</main>
+<script src="{{ toko.aset('akses.js') }}"></script>
+</body>
+</html>

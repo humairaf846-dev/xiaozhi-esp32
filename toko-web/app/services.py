@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import config, notif
+from . import ongkir as ongkir_mod
 from .models import (
     Aktivitas, Faq, ItemPesanan, KodePromo, Percakapan, PesanChat, Pembayaran, Pesanan, Produk, RiwayatPesanan, Ulasan,
 )
@@ -223,8 +224,10 @@ def buat_pesanan(
     catatan: str = "",
     sumber: str = "web",
     kode_promo: str = "",
+    daerah: str = "",
 ) -> Pesanan:
-    """Create an order and reduce stock. item = [(produk_id, kg), ...]."""
+    """Create an order and reduce stock. item = [(produk_id, kg), ...]. Delivery gets its shipping cost
+    right away from the estimated distance of `daerah` (or the area named in the address)."""
     nama_pelanggan = (nama_pelanggan or "").strip()
     if not nama_pelanggan:
         raise PesananError("Nama pelanggan wajib diisi.")
@@ -235,6 +238,10 @@ def buat_pesanan(
     if pengiriman == "antar" and not (alamat or "").strip():
         raise PesananError("Alamat pengiriman wajib diisi (pengiriman hanya dalam kota).")
     keperluan = keperluan if keperluan in ("biasa", "acara", "oleh-oleh") else "biasa"
+    kirim = ongkir_mod.hitung(alamat, daerah) if pengiriman == "antar" else None
+    if kirim and kirim.terlalu_jauh:
+        raise PesananError(f"Mohon maaf, {kirim.daerah.nama} (sekitar {kirim.daerah.km:g} km) di luar jangkauan antar kami. "
+                           f"Kami antar sampai {ongkir_mod.maks_km():g} km dari Pasar Pariaman. Bisa pilih ambil di toko.")
 
     gabung: dict[int, int] = {}
     for produk_id, jumlah in item:
@@ -250,6 +257,10 @@ def buat_pesanan(
         catatan=(catatan or "").strip(), sumber=sumber, status="baru",
         estimasi_hari=ESTIMASI_DEFAULT.get(pengiriman, ""),
     )
+    if kirim and kirim.harga is not None:
+        pesanan.ongkir = kirim.harga
+        if kirim.daerah.nama.lower() not in pesanan.alamat.lower():
+            pesanan.alamat = f"{pesanan.alamat} (daerah: {kirim.daerah.nama})".strip()
     subtotal = 0
     total_kg = 0
     for produk_id, jumlah in gabung.items():
@@ -279,7 +290,11 @@ def buat_pesanan(
     db.add(pesanan)
     db.flush()
     isi = ", ".join(f"{it.jumlah} kg {it.nama_produk}" for it in pesanan.item)
-    detail = f"Total {rupiah(pesanan.subtotal - pesanan.diskon)} (belum ongkir), {pengiriman}, {keperluan}"
+    if pesanan.ongkir is not None and pengiriman == "antar":
+        detail = (f"Total {rupiah(pesanan.total)} (ongkir {rupiah(pesanan.ongkir)} ke {kirim.daerah.nama}, "
+                  f"±{kirim.daerah.km:g} km), {pengiriman}, {keperluan}")
+    else:
+        detail = f"Total {rupiah(pesanan.subtotal - pesanan.diskon)} (belum ongkir), {pengiriman}, {keperluan}"
     if catatan_promo:
         detail += f", {catatan_promo}"
     catat(db, sumber, "pesanan", f"Pesanan #{pesanan.id} dari {pesanan.nama_pelanggan}: {isi}",
@@ -407,15 +422,21 @@ def simpan_promo(db: Session, promo_id: int | None, kode: str, jenis: str, nilai
 # ---------------------------------------------------------------- payments
 
 LABEL_BAYAR = {"belum": "Belum bayar", "menunggu": "Bukti masuk, perlu dicek", "lunas": "Lunas", "ditolak": "Bukti ditolak"}
-LABEL_METODE = {"qris": "QRIS", "transfer": "Transfer bank", "cod": "Bayar di tempat (COD)"}
+LABEL_METODE = {"qris": "QRIS", "transfer": "Transfer bank", "cod": "Bayar di tempat (COD)", "tunai": "Tunai (bayar langsung)"}
 
 
-def pesan_keputusan(bayar: Pembayaran, terima: bool) -> str:
+def link_struk(bayar: Pembayaran, dasar: str = "") -> str:
+    """The buyer's receipt page. `dasar` is the site address (http://.../), empty for a link inside the site."""
+    return f"{dasar.rstrip('/')}/pesanan/{bayar.kode}/struk"
+
+
+def pesan_keputusan(bayar: Pembayaran, terima: bool, dasar: str = "") -> str:
     """The reply a buyer gets, in the web chat and on WhatsApp, after the admin checks a payment."""
     pesanan = bayar.pesanan
     if terima:
         return (f"Pembayaran pesanan #{pesanan.id} sebesar {rupiah(bayar.jumlah)} sudah kami terima. "
-                f"Terima kasih, jeruknya segera kami siapkan. - {config.NAMA_TOKO}")
+                f"Terima kasih, jeruknya segera kami siapkan. Struk pembayaran: {link_struk(bayar, dasar)} "
+                f"- {config.NAMA_TOKO}")
     return (f"Pembayaran pesanan #{pesanan.id} belum bisa kami terima. Silakan cek lagi dan kirim ulang "
             f"bukti bayarnya, atau balas chat ini kalau ada kendala. - {config.NAMA_TOKO}")
 
@@ -445,6 +466,20 @@ def konfirmasi_cod(db: Session, bayar: Pembayaran, percakapan: Percakapan) -> No
     bayar.jumlah, bayar.dikirim = pesanan.total, datetime.now()
     catat(db, "web", "pembayaran",
           f"Pesanan #{pesanan.id} dari {pesanan.nama_pelanggan} pilih bayar di tempat (COD): {rupiah(pesanan.total)}",
+          pesanan_id=pesanan.id, pembeli=pesanan.nama_pelanggan)
+
+
+def tandai_lunas_langsung(db: Session, bayar: Pembayaran) -> None:
+    """Paid in person (cash to Papa at the stall, or any payment the admin received outside the web)."""
+    if bayar.status == "lunas":
+        raise PesananError("Pesanan ini sudah lunas.")
+    pesanan = bayar.pesanan
+    if not pesanan.bisa_dibayar:
+        raise PesananError("Total pesanan ini belum final (ongkir belum dihitung).")
+    bayar.metode, bayar.bank, bayar.status = "tunai", "", "lunas"
+    bayar.jumlah, bayar.dikirim, bayar.diputus = pesanan.total, datetime.now(), datetime.now()
+    ubah_pesanan(db, bayar.pesanan_id, "diproses")
+    catat(db, "admin", "pembayaran", f"Pesanan #{pesanan.id} dibayar langsung (tunai) {rupiah(pesanan.total)}",
           pesanan_id=pesanan.id, pembeli=pesanan.nama_pelanggan)
 
 

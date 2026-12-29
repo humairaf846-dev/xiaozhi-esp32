@@ -1,4 +1,7 @@
-<link rel="preconnect" href="https://fonts.googleapis.com">
+{# Accessibility choices are applied before the page draws, so it never flashes in the wrong size or colours. #}
+  <script>try{var a=JSON.parse(localStorage.getItem("akses")||"{}");for(var k in a)if(a[k])document.documentElement.classList.add("akses-"+k);document.documentElement.dataset.bahasa=localStorage.getItem("bahasa")==="id"?"id":"min"}catch(e){document.documentElement.dataset.bahasa="min"}</script>
+  <script src="{{ toko.aset('bahasa.js') }}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="{{ toko.aset('style.css') }}">

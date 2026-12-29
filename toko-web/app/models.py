@@ -128,6 +128,8 @@ class Faq(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     pertanyaan: Mapped[str] = mapped_column(Text)
     jawaban: Mapped[str] = mapped_column(Text)
+    # The same answer in Bahasa Minang, written by a person. Empty means the robot translates word by word.
+    jawaban_minang: Mapped[str] = mapped_column(Text, default="")
     kata_kunci: Mapped[str] = mapped_column(Text, default="")
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)
 

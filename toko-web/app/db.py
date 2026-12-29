@@ -18,6 +18,7 @@ KOLOM_TAMBAHAN = {
     "pesanan": [("estimasi_hari", "VARCHAR(40) DEFAULT ''"), ("kode_promo", "VARCHAR(30) DEFAULT ''")],
     "pembayaran": [("bank", "VARCHAR(20) DEFAULT ''")],
     "aktivitas": [("pembeli", "VARCHAR(120) DEFAULT ''")],
+    "faq": [("jawaban_minang", "TEXT DEFAULT ''")],
 }
 
 

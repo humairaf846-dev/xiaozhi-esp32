@@ -7,16 +7,24 @@
   let tutupNanti;
   const berisi = () => Object.keys(ambilKeranjang()).length > 0;
 
+  const t = Bahasa.t;
   function pesan() {
     if (location.pathname === "/keranjang") {
       return berisi()
-        ? ["Isi nama dan nomor WhatsApp, pilih diantar atau ambil di toko, lalu tekan Kirim Pesanan.", "Isi data pemesan", "#checkout"]
-        : ["Keranjangnya masih kosong. Pilih jeruk dulu, yuk!", "Pilih jeruk", "/toko#produk"];
+        ? [t("Isi nama dan nomor WhatsApp, pilih daerah tujuan atau ambil di toko, lalu tekan Kirim Pesanan.",
+             "Isi namo jo nomor WhatsApp, piliah daerah tujuan atau ambiak ka kadai, lalu takan Kirim Pesanan."),
+           t("Isi data pemesan", "Isi data pamasan"), "#checkout"]
+        : [t("Keranjangnya masih kosong. Pilih jeruk dulu, yuk!", "Karanjangnyo masih kosong. Piliah limau dulu, yo!"),
+           t("Pilih jeruk", "Piliah limau"), "/toko#produk"];
     }
     return berisi()
-      ? ["Jeruknya sudah masuk keranjang. Mau tambah lagi boleh, atau buka keranjang untuk memesan.", "Buka keranjang", "/keranjang"]
-      : ["Pilih jeruknya, isi berapa kilo, lalu tekan tombol Keranjang.", "Lihat jeruk", "#produk"];
+      ? [t("Jeruknya sudah masuk keranjang. Mau tambah lagi boleh, atau buka keranjang untuk memesan.",
+           "Limaunyo alah masuak ka karanjang. Nio tambah lai buliah, atau bukak karanjang untuak mamasan."),
+         t("Buka keranjang", "Bukak karanjang"), "/keranjang"]
+      : [t("Pilih jeruknya, isi berapa kilo, lalu tekan tombol Keranjang.", "Piliah limaunyo, isi bara kilo, lalu takan tombol Keranjang."),
+         t("Lihat jeruk", "Caliak limau"), "#produk"];
   }
+  document.addEventListener("bahasa", () => { if (!balon.hidden) segarkan(); });
   function segarkan() {
     const [isi, label, ke] = pesan();
     teks.textContent = isi; tujuan.textContent = label; tujuan.href = ke;

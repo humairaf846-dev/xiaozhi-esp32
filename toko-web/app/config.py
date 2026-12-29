@@ -74,6 +74,9 @@ JAM_LAPORAN = os.getenv("JAM_LAPORAN", "20:00")
 GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
 # Rupiah per km, used together with the distance when GOOGLE_MAPS_API_KEY is set.
 ONGKIR_PER_KM = int(os.getenv("ONGKIR_PER_KM", "2000"))
+# Shipping by estimated distance from Pasar Pariaman, no map service needed (see app/ongkir.py).
+# "km:rupiah" bands: up to 2 km Rp5.000, up to 5 km Rp10.000, ... The last band is the furthest we deliver.
+ONGKIR_TARIF = os.getenv("ONGKIR_TARIF", "2:5000,5:10000,10:15000,15:20000,20:25000,25:30000")
 
 
 def aset(jalur: str) -> str:

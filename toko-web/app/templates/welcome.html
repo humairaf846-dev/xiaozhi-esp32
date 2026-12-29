@@ -8,58 +8,87 @@
   <link rel="stylesheet" href="{{ toko.aset('pemandu.css') }}">
   <script src="{{ toko.aset('cart.js') }}"></script>
 </head>
-<body>
+<body class="halaman-pandu">
+{% include "_akses.html" %}
+{% include "_hias.html" %}
 {# data-ucap is what the robot says; numbers are written plainly so the voice reads them correctly. #}
-<main class="pandu" id="pandu">
+<main class="pandu" id="isi-utama" tabindex="-1">
   <div class="pandu-atas">
     <b>{{ toko.NAMA_TOKO }}</b>
-    <button type="button" class="pandu-suara" id="pandu-suara" aria-pressed="true" hidden>Suara: nyala</button>
+    <div class="pandu-atas-kanan">
+      <button type="button" class="pandu-suara" id="pandu-suara" aria-pressed="true" hidden>Suara: nyala</button>
+      {% include "_bahasa_tombol.html" %}
+      {% include "_akses_tombol.html" %}
+    </div>
   </div>
   <div class="pandu-robot">{% include "_robot.html" %}</div>
   <div class="pandu-kotak" id="pandu-tanya" hidden>{% include "_tanya.html" %}</div>
   <div class="pandu-kotak" id="pandu-kotak">
-    <section class="langkah" data-ucap="Halo kakak-kakak dan abang-abang semua! Saya {{ toko.NAMA_ROBOT }}, robot penjaga toko jeruk {{ toko.NAMA_TOKO }}. Saya temani belanja, ya.">
-      <h1>Halo, saya <span>{{ toko.NAMA_ROBOT }}</span>!</h1>
-      <p>Robot penjaga toko jeruk {{ toko.NAMA_TOKO }}. Kakak-kakak dan abang-abang tidak perlu banyak membaca, biar saya yang jelaskan.</p>
-      {% if jumlah_selesai > 0 %}<p class="pandu-kecil">Sudah {{ jumlah_selesai }} pesanan selesai dilayani</p>{% endif %}
+    <section class="langkah"
+      data-ucap="Halo kakak-kakak dan abang-abang semua! Saya {{ toko.NAMA_ROBOT }}, robot penjaga toko jeruk {{ toko.NAMA_TOKO }}. Saya temani belanja, ya."
+      data-ucap-min="Halo Uda jo Uni sadonyo! Ambo {{ toko.NAMA_ROBOT }}, robot panjago kadai limau {{ toko.NAMA_TOKO }}. Ambo kawani babalanjo, yo.">
+      <h1><span class="b-id">Halo, saya</span><span class="b-min" lang="min">Halo, ambo</span> <span class="nama-robot">{{ toko.NAMA_ROBOT }}</span>!</h1>
+      <p class="b-id">Robot penjaga toko jeruk {{ toko.NAMA_TOKO }}. Kakak-kakak dan abang-abang tidak perlu banyak membaca, biar saya yang jelaskan.</p>
+      <p class="b-min" lang="min">Robot panjago kadai limau {{ toko.NAMA_TOKO }}. Uda jo Uni indak paralu banyak mambaco, biar ambo nan manjalehan.</p>
+      {% if jumlah_selesai > 0 %}<p class="pandu-kecil"><span class="b-id">Sudah {{ jumlah_selesai }} pesanan selesai dilayani</span><span class="b-min" lang="min">Alah {{ jumlah_selesai }} pasanan salasai dilayani</span></p>{% endif %}
     </section>
 
-    <section class="langkah" data-ucap="Di toko ini ada {{ produk|length }} jenis jeruk. {% for j in produk %}{{ j.jenis }}, {% if j.habis %}stoknya sedang habis. {% else %}mulai {{ j.termurah }} rupiah per kilo. {% endif %}{% endfor %}Beli {{ toko.DISKON_MIN_KG }} kilo ke atas, dapat diskon {{ toko.DISKON_PERSEN }} persen.">
-      <h2>Ini jeruk yang kami jual</h2>
+    <section class="langkah"
+      data-ucap="Di toko ini ada {{ produk|length }} jenis jeruk. {% for j in produk %}{{ j.jenis }}, {% if j.habis %}stoknya sedang habis. {% else %}mulai {{ j.termurah }} rupiah per kilo. {% endif %}{% endfor %}Beli {{ toko.DISKON_MIN_KG }} kilo ke atas, dapat diskon {{ toko.DISKON_PERSEN }} persen."
+      data-ucap-min="Di kadai ko ado {{ produk|length }} jinih limau. {% for j in produk %}{{ j.jenis|replace("Jeruk", "Limau")|replace("Manis", "Manih")|replace("Peras", "Pareh") }}, {% if j.habis %}stoknyo lah habih. {% else %}mulai {{ j.termurah }} rupiah sakilo. {% endif %}{% endfor %}Bali {{ toko.DISKON_MIN_KG }} kilo ka ateh, dapek diskon {{ toko.DISKON_PERSEN }} persen.">
+      <h2><span class="b-id">Ini jeruk yang kami jual</span><span class="b-min" lang="min">Iko limau nan kami jua</span></h2>
       <div class="pandu-produk">
         {% for j in produk %}
         <a href="/toko#produk">
           <img src="{{ j.foto }}" alt="{{ j.jenis }}">
-          <span><b>{{ j.jenis }}</b>{% if j.habis %}Stok habis{% else %}mulai {{ j.termurah|rupiah }} / kg{% endif %}</span>
+          <span class="b-id"><b>{{ j.jenis }}</b>{% if j.habis %}Stok habis{% else %}mulai {{ j.termurah|rupiah }} / kg{% endif %}</span>
+          <span class="b-min" lang="min"><b>{{ j.jenis|replace("Jeruk", "Limau")|replace("Manis", "Manih")|replace("Peras", "Pareh") }}</b>{% if j.habis %}Stok habih{% else %}mulai {{ j.termurah|rupiah }} sakilo{% endif %}</span>
         </a>
         {% endfor %}
       </div>
-      <p>Beli {{ toko.DISKON_MIN_KG }} kg ke atas, diskon {{ toko.DISKON_PERSEN }}%.</p>
+      <p class="b-id">Beli {{ toko.DISKON_MIN_KG }} kg ke atas, diskon {{ toko.DISKON_PERSEN }}%.</p>
+      <p class="b-min" lang="min">Bali {{ toko.DISKON_MIN_KG }} kilo ka ateh, diskon {{ toko.DISKON_PERSEN }}%.</p>
     </section>
 
-    <section class="langkah" data-ucap="Cara pesannya gampang. Pertama, pilih jeruk, isi berapa kilo, lalu tekan tombol keranjang. Kedua, buka keranjang, lalu isi nama dan nomor WhatsApp. Ketiga, pilih diantar atau ambil sendiri di toko. Terakhir, tekan kirim pesanan.">
-      <h2>Cara pesannya gampang</h2>
-      <ol class="pandu-cara">
+    <section class="langkah"
+      data-ucap="Cara pesannya gampang. Pertama, pilih jeruk, isi berapa kilo, lalu tekan tombol keranjang. Kedua, buka keranjang, lalu isi nama dan nomor WhatsApp. Ketiga, pilih daerah tujuan, atau ambil sendiri di toko. Terakhir, tekan kirim pesanan."
+      data-ucap-min="Caro pasannyo murah sajo. Partamo, piliah limau, isi bara kilo, lalu takan tombol keranjang. Kaduo, bukak keranjang, isi namo jo nomor WhatsApp. Katigo, piliah daerah tujuan, atau ambiak surang ka kadai. Taakia, takan kirim pesanan.">
+      <h2><span class="b-id">Cara pesannya gampang</span><span class="b-min" lang="min">Caro pasannyo murah sajo</span></h2>
+      <ol class="pandu-cara b-id">
         <li>Pilih jeruk, isi berapa kg, tekan <b>+ Keranjang</b></li>
         <li>Buka <b>Keranjang</b>, isi nama dan nomor WhatsApp</li>
-        <li>Pilih <b>diantar</b> (dalam kota) atau <b>ambil di toko</b></li>
+        <li>Pilih <b>daerah tujuan</b> (ongkir langsung terhitung) atau <b>ambil di toko</b></li>
         <li>Tekan <b>Kirim Pesanan</b></li>
+      </ol>
+      <ol class="pandu-cara b-min" lang="min">
+        <li>Piliah limau, isi bara kilo, takan <b>+ Keranjang</b></li>
+        <li>Bukak <b>Keranjang</b>, isi namo jo nomor WhatsApp</li>
+        <li>Piliah <b>daerah tujuan</b> (ongkirnyo langsuang tahituang) atau <b>ambiak ka kadai</b></li>
+        <li>Takan <b>Kirim Pesanan</b></li>
       </ol>
     </section>
 
-    <section class="langkah" data-ucap="Bayarnya bisa pakai kris{% if toko.ada_rekening %}, transfer bank{% endif %}, atau bayar di tempat kalau ambil sendiri. Kalau diantar, ongkirnya kami hitung dulu. Pesanan bisa dicek di menu Pesanan Saya, dan kalau bingung, tekan tombol Chat. Yuk, mulai belanja!">
-      <h2>Bayar, cek pesanan, dan tanya</h2>
-      <ul class="pandu-isi">
+    <section class="langkah"
+      data-ucap="Bayarnya bisa pakai kris{% if toko.ada_rekening %}, transfer bank{% endif %}, atau bayar di tempat kalau ambil sendiri. Kalau diantar, ongkirnya sesuai jarak dari Pasar Pariaman, mulai lima ribu rupiah. Pesanan bisa dicek di menu Pesanan Saya, dan kalau bingung, tekan tombol Chat. Yuk, mulai belanja!"
+      data-ucap-min="Bayianyo bisa pakai kris{% if toko.ada_rekening %}, transfer bank{% endif %}, atau bayia langsuang ka Papa kok ambiak surang. Kok diantaan, ongkirnyo sasuai jarak dari Pasa Pariaman, mulai limo ribu rupiah. Pasanan bisa dicek di menu Pesanan Saya, kok binguang takan tombol Chat. Ayo, mulai babalanjo!">
+      <h2><span class="b-id">Bayar, cek pesanan, dan tanya</span><span class="b-min" lang="min">Bayia, cek pasanan, jo batanyo</span></h2>
+      <ul class="pandu-isi b-id">
         <li>{{ ikon("bayar") }}<span><b>Bayar</b> pakai QRIS{% if toko.ada_rekening %}, transfer bank{% endif %}, atau di tempat kalau ambil sendiri</span></li>
-        <li>{{ ikon("kirim") }}<span><b>Diantar?</b> Ongkir kami hitung dulu, lalu kami kabari totalnya</span></li>
+        <li>{{ ikon("kirim") }}<span><b>Diantar?</b> Ongkir sesuai jarak dari Pasar Pariaman, mulai {{ ongkir.tarif()[0].harga|rupiah }}, langsung masuk total</span></li>
         <li>{{ ikon("catatan") }}<span>Cek pesanan di menu <b>Pesanan Saya</b></span></li>
         <li>{{ ikon("chat") }}<span>Bingung? Tekan tombol <b>Chat</b></span></li>
+      </ul>
+      <ul class="pandu-isi b-min" lang="min">
+        <li>{{ ikon("bayar") }}<span><b>Bayia</b> pakai QRIS{% if toko.ada_rekening %}, transfer bank{% endif %}, atau langsuang ka Papa kok ambiak surang</span></li>
+        <li>{{ ikon("kirim") }}<span><b>Diantaan?</b> Ongkir sasuai jarak dari Pasa Pariaman, mulai {{ ongkir.tarif()[0].harga|rupiah }}, langsuang masuak total</span></li>
+        <li>{{ ikon("catatan") }}<span>Cek pasanan di menu <b>Pesanan Saya</b></span></li>
+        <li>{{ ikon("chat") }}<span>Binguang? Takan tombol <b>Chat</b></span></li>
       </ul>
     </section>
   </div>
 
   <div class="pandu-aksi">
-    <button type="button" class="btn big" id="pandu-bicara" hidden>Bicara dengan {{ toko.NAMA_ROBOT }}</button>
+    <button type="button" class="btn big" id="pandu-bicara" hidden><span class="b-id">Bicara dengan</span><span class="b-min">Bicaro jo</span> {{ toko.NAMA_ROBOT }}</button>
     <button type="button" class="btn big outline" id="pandu-lanjut" hidden>Dengarkan perkenalan</button>
     <a class="btn big outline" id="pandu-belanja" href="/toko#produk">Langsung belanja</a>
   </div>
@@ -72,5 +101,6 @@
 <script src="{{ toko.aset('suara.js') }}"></script>
 <script src="{{ toko.aset('tanya.js') }}"></script>
 <script src="{{ toko.aset('pemandu.js') }}"></script>
+<script src="{{ toko.aset('akses.js') }}"></script>
 </body>
 </html>

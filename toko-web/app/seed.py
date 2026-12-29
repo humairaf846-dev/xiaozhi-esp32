@@ -35,10 +35,10 @@ FAQ = [
      "Sebutkan jenis jeruk, jumlah, dan alamat. Nanti kami konfirmasi total harganya.",
      "cara pesan order beli whatsapp wa"),
     ("Bisa kirim ke luar kota nggak?",
-     "Untuk saat ini kami hanya melayani pengiriman dalam kota saja kakak-kakak atau abang-abang. Ongkirnya menyesuaikan tujuan dan berat paket, nanti kami bantu hitungkan.",
+     "Kami antar sampai sekitar 25 km dari Pasar Pariaman, kakak-kakak atau abang-abang, misalnya sampai Lubuk Alung atau Sungai Limau. Lebih jauh dari itu belum bisa, tapi bisa ambil langsung di toko.",
      "kirim luar kota antar pengiriman"),
     ("Berapa ongkirnya?",
-     "Ongkir tergantung tujuan dan berat pesanan kakak-kakak atau abang-abang. Setelah pesanan masuk, kami hitungkan ongkir yang sesuai dan kabari lewat WhatsApp.",
+     "Ongkir dihitung dari jarak ke Pasar Pariaman, kakak-kakak atau abang-abang: sampai 2 km Rp5.000, sampai 5 km Rp10.000 (misalnya Manggung), sampai 10 km Rp15.000, sampai 15 km Rp20.000, sampai 20 km Rp25.000, sampai 25 km Rp30.000. Pilih daerahnya waktu pesan, ongkir langsung masuk total.",
      "ongkir ongkos kirim biaya antar bukittinggi"),
     ("Bisa COD nggak?",
      "Mohon maaf kakak-kakak atau abang-abang, kami belum bisa COD. Kami hanya melayani pembayaran lewat transfer atau QRIS. Kalau ada kendala, kabari aja ya.",
@@ -95,6 +95,77 @@ FAQ = [
 ]
 
 
+# Natural Minang versions of the FAQ answers above, by question. Filled into faq.jawaban_minang when it is
+# still empty, so an admin's own edits in /admin/faq are never overwritten.
+FAQ_MINANG = {
+    "Halo, jual jeruk apa aja kak?":
+        "Halo Uda jo Uni, salamaik datang! Kami ado limau manih jo limau pareh. Nio limau untuak dimakan langsuang, "
+        "atau untuak dijadian jus?",
+    "Jeruknya manis atau nggak?":
+        "Sadonyo limau kami manih jo sagar, Da, Ni. Lamak dimakan langsuang, rancak pulo dijadian jus.",
+    "Berapa harga jeruk per kilo?":
+        "Tagantuang jinih jo ukurannyo, Da, Ni. Limau pareh: nan gadang Rp20.000, nan sadang Rp18.000, nan ketek "
+        "Rp15.000 sakilo. Limau manih: nan gadang Rp25.000, nan sadang Rp20.000, nan ketek Rp15.000 sakilo. "
+        "Kok bali banyak, bisa dapek diskon.",
+    "Minimal belinya berapa kilo kak?":
+        "Paliang saketek 1 kilo, Da, Ni. Kok nio mancubo dulu, agiah tau kami sajo yo.",
+    "Gimana cara pesannya?":
+        "Murah sajo caronyo. Bisa pasan lewat web, lewat robot ko, atau kirim pesan WhatsApp ka 089527905336. "
+        "Sabuikan jinih limau, bara kilo, jo alamaiknyo. Beko kami agiah tau total hargonyo.",
+    "Bisa kirim ke luar kota nggak?":
+        "Kami antaan sampai sakitar 25 kilo dari Pasa Pariaman, Da, Ni, contohnyo sampai Lubuak Aluang atau Sungai Limau. Labiah jauah dari tu alun bisa, tapi bisa diambiak langsuang ka kadai.",
+    "Berapa ongkirnya?":
+        "Ongkir dihituang dari jarak ka Pasa Pariaman, Da, Ni: sampai 2 kilo Rp5.000, sampai 5 kilo Rp10.000 (contohnyo Manggung), sampai 10 kilo Rp15.000, sampai 15 kilo Rp20.000, sampai 20 kilo Rp25.000, sampai 25 kilo Rp30.000. Piliah daerahnyo wakatu pasan, ongkirnyo langsuang masuak ka total.",
+    "Bisa COD nggak?":
+        "Mintak maaf, Da, Ni, kami alun bisa COD. Bayianyo lewat transfer atau QRIS sajo. Kok ado kendala, "
+        "agiah tau kami sajo yo.",
+    "Pembayarannya lewat apa aja?":
+        "Bayia bisa lewat transfer bank atau QRIS, Da, Ni. Kode QRIS-nyo ado di menu Pembayaran di web. "
+        "Pasanan kami proses sasudah pambayaran masuak.",
+    "Jeruknya dijamin fresh nggak? Dipetik kapan?":
+        "Limau kami dikirim dalam keadaan sagar, Da, Ni, dek langsuang dipetik dari kabun kami surang. "
+        "Sabalun dibungkuih, kami piliah dulu buah nan rancak.",
+    "Gimana cara nyimpannya biar awet?":
+        "Simpan limau di tampek nan sajuak jo kariang, jan ditumpuak talalu rapek supayo indak lambok. "
+        "Kok nio labiah awet, masuakan ka kulkas bagian bawah. Buah nan mulai busuak lansuang buang, "
+        "supayo indak manjangkiti nan lain.",
+    "Jeruknya tahan berapa hari?":
+        "Di suhu ruang biasonyo tahan sakitar 7 hari, Da, Ni, labiah lamo lai kok disimpan di kulkas. "
+        "Tapi labiah elok capek dimakan, supayo rasonyo tatap sagar.",
+    "Kalau jeruknya ada yang rusak gimana?":
+        "Mintak maaf bana kok ado nan rusak, Da, Ni. Kirimkan foto buahnyo jo video wakatu mambukak paket, "
+        "paliang lambek 2 hari sasudah paket sampai. Beko kami bantu cek jo carian jalan kalua.",
+    "Bedanya jeruk manis sama jeruk peras apa?":
+        "Limau manih labiah lamak dimakan langsuang dek manih jo sagar. Limau pareh labiah cocok untuak jus "
+        "dek aianyo banyak. Nio ambo agiah saran, sasuai jo kaparaluan Uda jo Uni?",
+    "Jeruk nipis ada nggak?":
+        "Mintak maaf, Da, Ni, kami cuma manjua limau manih jo limau pareh sajo.",
+    "Bisa pesan buat acara atau usaha minuman?":
+        "Bisa bana, Da, Ni. Untuak alek atau usaho minuman, kami bisa sadiokan banyak. Sabuikan bara kilo "
+        "jo tanggal paralunyo, supayo kami cek stok jo harago khususnyo.",
+    "Kalau beli banyak diskonnya berapa?":
+        "Ado, Da, Ni. Bali 5 kilo ka ateh dapek diskon 5%. Hubungi kami sajo untuak harago nan paliang rancak.",
+    "Jam buka tokonya kapan?":
+        "Kami manarimo pasanan satiap hari mulai jam 7 pagi, Da, Ni. Di lua jam tu pasan tatap bisa dikirim, "
+        "beko kami baleh kalau alah bukak.",
+    "Alamat tokonya di mana?":
+        "Kadai kami di Pasa Pariaman, di muko stasiun kareta api. Kok nio datang langsuang, agiah tau kami dulu yo, "
+        "supayo kami pastian stoknyo ado.",
+    "Jeruk bagus buat kesehatan nggak?":
+        "Limau banyak vitamin C jo seratnyo, jadi elok untuak pola makan sehat. Tapi kok ado panyakik tatantu, "
+        "labiah elok batanyo ka dokter atau ahli gizi dulu yo, Da, Ni.",
+    "Bisa buat oleh-oleh?":
+        "Bisa, Da, Ni. Kami bungkuih rapi dalam kotak khusus, cocok bana untuak oleh-oleh. Nio bara kilo?",
+    "Stoknya masih ada?":
+        "Untuak mamastian stok tabaru, agiah tau kami jinih jo bara kilo limau nan Uda jo Uni nio yo. "
+        "Kami cek dulu, sudah tu capek kami kaba-an.",
+    "Ada jeruk tanpa biji?":
+        "Mintak maaf, Da, Ni, kini limau nan indak babijo alun ado lai.",
+    "Makasih ya kak":
+        "Samo-samo, Da, Ni! Kok ado nan nio ditanyoan lai, agiah tau sajo yo!",
+}
+
+
 def isi_contoh_jika_kosong(db: Session) -> None:
     if not db.scalar(select(func.count(Produk.id))):
         for jenis, ukuran, harga, stok, deskripsi in PRODUK:
@@ -103,4 +174,8 @@ def isi_contoh_jika_kosong(db: Session) -> None:
     if not db.scalar(select(func.count(Faq.id))):
         for pertanyaan, jawaban, kunci in FAQ:
             db.add(Faq(pertanyaan=pertanyaan, jawaban=jawaban, kata_kunci=kunci, aktif=True))
+        db.flush()
+    for f in db.scalars(select(Faq).where((Faq.jawaban_minang == "") | Faq.jawaban_minang.is_(None))):
+        if f.pertanyaan in FAQ_MINANG:
+            f.jawaban_minang = FAQ_MINANG[f.pertanyaan]
     db.commit()

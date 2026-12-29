@@ -6,7 +6,7 @@
     <span class="hero-kecil">Langsung dari kebun sendiri</span>
     <h1>Jeruk <span>manis</span> &amp; jeruk <span>peras</span> segar dari Pariaman</h1>
     <p>Dipetik langsung dari pohonnya dan dipilih yang bagus sebelum dikemas. Pesan di sini, lewat WhatsApp,
-       atau tanya langsung ke robot kucing biru kami di lapak!</p>
+       atau tanya langsung ke robot jeruk {{ toko.NAMA_ROBOT }} di lapak, pakai bahasa Indonesia atau bahasa Minang!</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
       <a class="btn big" href="#produk">Lihat harga</a>
       <a class="btn big ghost" href="{{ toko.wa_link('Halo, saya mau tanya jeruk') }}" target="_blank" rel="noopener">{{ ikon("chat") }} Chat WhatsApp</a>
@@ -22,7 +22,7 @@
 <section class="info">
   <div><span class="ic">{{ ikon("lokasi") }}</span><b>Lokasi</b><span>{{ toko.ALAMAT_TOKO }}</span></div>
   <div><span class="ic">{{ ikon("jam") }}</span><b>Jam buka</b><span>{{ toko.JAM_BUKA }}</span></div>
-  <div><span class="ic">{{ ikon("kirim") }}</span><b>Pengiriman</b><span>Dalam kota saja, ongkir sesuai tujuan &amp; berat</span></div>
+  <div><span class="ic">{{ ikon("kirim") }}</span><b>Pengiriman</b><span>Sampai {{ '%g' % ongkir.maks_km() }} km dari Pasar Pariaman, ongkir mulai {{ ongkir.tarif()[0].harga|rupiah }} sesuai jarak</span></div>
   <div><span class="ic">{{ ikon("bayar") }}</span><b>Pembayaran</b><span>QRIS, transfer bank, atau bayar di tempat (ambil di toko) · <button type="button" class="link-qris" onclick="document.getElementById('qris-dialog').showModal()">Lihat QRIS</button></span></div>
 </section>
 
@@ -88,7 +88,7 @@
     <h2 style="margin-top:8px">Dari kebun {{ toko.NAMA_PEMILIK }} untuk kakak-kakak dan abang-abang</h2>
     <p>Setiap hari {{ toko.NAMA_PEMILIK }} berjualan di {{ toko.ALAMAT_TOKO }}. Jeruk dipetik langsung dari kebun sendiri,
        lalu dipilih satu per satu supaya yang sampai ke kakak-kakak dan abang-abang hanya buah yang bagus.</p>
-    <p class="muted">Ada robot kucing biru di lapak yang siap menjawab pertanyaan dan mencatat pesanan kakak-kakak dan abang-abang.</p>
+    <p class="muted">Ada robot jeruk {{ toko.NAMA_ROBOT }} di lapak yang siap menjawab pertanyaan dan mencatat pesanan kakak-kakak dan abang-abang, dalam bahasa Indonesia maupun bahasa Minang.</p>
   </div>
 </section>
 
